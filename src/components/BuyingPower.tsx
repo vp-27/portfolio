@@ -105,7 +105,7 @@ export default function BuyingPower({
             <MousePointerClick className="w-4 h-4 text-gray-500" />
           </div>
           <div className="flex items-center gap-2">
-            <span className="text-white font-medium text-sm">Explore career milestones</span>
+            <span className="text-white font-medium text-sm">Tap a dot to explore</span>
           </div>
         </div>
 
@@ -140,7 +140,7 @@ export default function BuyingPower({
                 <ArrowDown className="w-3.5 h-3.5 stroke-[2.5]" />
               </button>
             ) : (
-              <span className="text-gray-400 font-medium text-xs">Explore career milestones</span>
+              <span className="text-gray-400 font-medium text-xs">Tap a dot to explore</span>
             )}
           </div>
         </div>

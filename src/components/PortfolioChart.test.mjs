@@ -66,7 +66,7 @@ test('search preserves the stock curve and exposes only real matches as navigabl
   assert.ok(row.includes('Select a gold milestone to visit'))
   assert.ok(row.includes('Search results'))
   assert.ok(row.includes('aria-label="Search deeper: Python"'))
-  assert.ok(!row.includes('Explore career milestones'))
+  assert.doesNotMatch(row, /Tap a dot to explore/)
   assert.ok(!searching.includes('aria-label="Search deeper: Python"'))
   assert.equal(curve(render()), curve(normal))
 })
