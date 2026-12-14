@@ -14,6 +14,9 @@ dist-ssr
 .env
 .env.*
 
+# Keep private resume drafts out of the public repository.
+/src/assets/resume/
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
