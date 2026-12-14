@@ -1,12 +1,12 @@
 import { motion, useReducedMotion } from 'framer-motion'
 import { ArrowRight, ArrowDown, ExternalLink } from 'lucide-react'
 import type { AIQueryResult } from '../utils/aiAssistant'
-import { searchPortfolio, describeListedSkills } from '../utils/portfolioSearch'
+import { describeListedSkills, type PortfolioMatches } from '../utils/portfolioSearch'
 import SearchDotWave from './SearchDotWave'
 import type { SearchPhase } from '../utils/searchPresentation'
 
 interface PortfolioSearchPanelProps {
-  query: string
+  matches: PortfolioMatches
   result: AIQueryResult | null
   isLoading: boolean
   loadingPhase?: SearchPhase
@@ -15,7 +15,7 @@ interface PortfolioSearchPanelProps {
 }
 
 export default function PortfolioSearchPanel({
-  query,
+  matches,
   result,
   isLoading,
   loadingPhase = isLoading ? 'wave' : 'idle',
@@ -23,7 +23,6 @@ export default function PortfolioSearchPanel({
   onJump,
 }: PortfolioSearchPanelProps) {
   const reducedMotion = useReducedMotion()
-  const matches = searchPortfolio(query)
   const targets = result?.matchingTargets ?? (matches.active ? matches.targets : [])
   const links = result?.actionLinks?.length
     ? result.actionLinks

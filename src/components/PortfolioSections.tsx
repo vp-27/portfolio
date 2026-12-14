@@ -1,14 +1,13 @@
 import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { ChevronRight } from 'lucide-react'
-import type { Experience, Project, Education } from '../types'
+import type { Education } from '../types'
 import ExperienceItem from './ExperienceItem'
 import ProjectCard from './ProjectCard'
-import { searchPortfolio } from '../utils/portfolioSearch'
+import type { PortfolioMatches } from '../utils/portfolioSearch'
 
 interface PortfolioSectionsProps {
-  experiences: Experience[]
-  projects: Project[]
+  matches: PortfolioMatches
   education: Education[]
   highlightedItem?: { type: 'experience' | 'project' | 'education'; id: string } | null
   hoveredItem?: { type: 'experience' | 'project' | 'education'; id: string } | null
@@ -18,8 +17,7 @@ interface PortfolioSectionsProps {
 }
 
 export default function PortfolioSections({
-  experiences,
-  projects,
+  matches,
   education,
   highlightedItem,
   hoveredItem,
@@ -49,11 +47,7 @@ export default function PortfolioSections({
       setEduGlowId(null)
     }
   }, [highlightedItem])
-  const matches = searchPortfolio(searchQuery, experiences, projects)
-  const matchedExperiences = matches.experiences
-  const matchedProjects = matches.projects
-  const filteredExperiences = matchedExperiences
-  const filteredProjects = matchedProjects
+  const { experiences: filteredExperiences, projects: filteredProjects } = matches
 
   return (
     <div className={`${searchQuery.trim() ? 'mt-6' : 'mt-10'} space-y-8`}>

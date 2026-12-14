@@ -43,6 +43,8 @@ test('simple contact lookups keep the verified answer and links without a model 
     'Contact Vandan',
     'contact details',
     'contact information?',
+    'How can I reach you?',
+    'How do I get in touch with Vandan?',
     'email?',
     'LinkedIn?',
   ]) {
@@ -83,7 +85,8 @@ test('a superseded or cleared request cannot complete after cancellation', async
   const pending = processAIQueryAsync('Amazon', during.signal)
   during.abort()
   await assert.rejects(pending, { name: 'AbortError' })
-  assert.equal((await processAIQueryAsync('GALE')).source, 'portfolio')
+  const unavailable = await processAIQueryAsync('GALE', undefined, async () => new Response(null, { status: 503 }))
+  assert.deepEqual(unavailable, { ...processAIQuery('GALE'), aiUnavailable: true })
 })
 
 const { searchPortfolio } = await import(
@@ -138,10 +141,13 @@ test('grouped skills and familiar names find the relevant published wording', ()
   // Group labels can match either tool, but individual tools retain their meaning.
   assert.equal(searchPortfolio('PostgreSQL').targets.length, 0)
   assert.equal(searchPortfolio('TypeScript').targets.length, 0)
-  assert.equal(searchPortfolio('Amazon Bedrock').targets.length, 0)
-  assert.equal(searchPortfolio('What has he built with Amazon Bedrock?').targets.length, 0)
+  for (const query of ['Amazon Bedrock', 'What has he built with Amazon Bedrock?']) {
+    const matches = searchPortfolio(query)
+    assert.equal(matches.entities.length, 0)
+    assert.deepEqual(matches.targets.map((target) => target.id), ['amazon1'])
+  }
   assert.equal(searchPortfolio('Java').targets.length, 0)
-  assert.equal(searchPortfolio('SQL').targets.length, 1)
+  assert.equal(searchPortfolio('SQL').targets.length, 2)
   assert.equal(searchPortfolio('zz-no-match').skills.length, 0)
 })
 
@@ -174,11 +180,44 @@ test('specific aliases retain relevant cards while informational requests keep t
   assert.deepEqual(processAIQuery('zz-no-match').matchingTargets, [])
 })
 
+test('internship variants and project link requests retain the relevant cards', () => {
+  const internships = searchPortfolio('intern').targets
+  assert.equal(internships.length, 3)
+  for (const query of ['internship', 'internships', 'What internships has he had?']) {
+    assert.deepEqual(searchPortfolio(query).targets, internships)
+    assert.deepEqual(processAIQuery(query).matchingTargets, internships)
+  }
+  for (const [query, id, url] of [
+    ['GALE demo', 'gale', 'https://vtch-game.vercel.app/'],
+    ['GrindSheet GitHub', '3', 'https://github.com/vp-27/grindsheet'],
+  ]) {
+    const answer = processAIQuery(query)
+    assert.deepEqual(searchPortfolio(query).targets.map((item) => item.id), [id])
+    assert.equal(answer.targetId, id)
+    assert.ok(answer.actionLinks.some((link) => link.url === url))
+  }
+})
+
+test('profile questions bypass card filtering and resolve to published answers', () => {
+  assert.deepEqual(processAIQuery('résumé'), processAIQuery('resume'))
+  assert.equal(processAIQuery('How can I reach you?').targetType, 'contact')
+  assert.match(processAIQuery('When does he graduate?').answer, /Expected graduation/)
+  for (const query of ['What does he do outside work?', 'Outside of work']) {
+    assert.equal(searchPortfolio(query).active, false)
+    assert.match(processAIQuery(query).answer, /Running/)
+    assert.doesNotMatch(processAIQuery(query).answer, /Amazon/)
+  }
+})
+
 test('multiple terms require every term unless the visitor explicitly asks for either', () => {
   const both = searchPortfolio('Python and SQL')
   assert.deepEqual(both.projects, [])
   assert.deepEqual(
     both.experiences.map((item) => item.id),
+    ['amazon1', '2'],
+  )
+  assert.deepEqual(
+    searchPortfolio('Python and Snowflake').targets.map((item) => item.id),
     ['2'],
   )
   assert.deepEqual(processAIQuery('Python and SQL').matchingTargets, both.targets)
@@ -238,12 +277,51 @@ test('live AI supplies prose while trusted links and result routing remain local
   assert.equal(answer.answer, 'Amazon is experience; GALE is a project.')
   assert.deepEqual(answer.matchingTargets, searchPortfolio(query).targets)
   assert.notEqual(answer.targetId, 'untrusted')
-  let lookedUpProject = false
-  await processAIQueryAsync('GALE', undefined, async () => {
-    lookedUpProject = true
-    return Response.json({ answer: 'Unexpected request' })
-  })
-  assert.equal(lookedUpProject, false)
+})
+
+test('explicit submissions ask AI about named work and phrases with or without punctuation', async () => {
+  for (const prompt of [
+    'Amazon',
+    'GALE',
+    'best finance projects',
+    'summarize his internships',
+    'his strongest technical skills',
+    'would he fit a fintech team',
+    'how did he build the GALE demo',
+  ]) {
+    for (const query of [prompt, `${prompt}?`]) {
+      const fallback = processAIQuery(query)
+      const answer = await processAIQueryAsync(query, undefined, async (_url, options) => {
+        assert.deepEqual(JSON.parse(options.body), { query })
+        return Response.json({ answer: 'Generated explanation' })
+      })
+      assert.deepEqual(answer, { ...fallback, source: 'ai', answer: 'Generated explanation' }, query)
+    }
+  }
+})
+
+test('direct link lookups and lone keywords without examples get local answers', async () => {
+  for (const [prompt, url] of [
+    ['GALE demo', 'https://vtch-game.vercel.app/'],
+    ['Where is the GALE demo', 'https://vtch-game.vercel.app/'],
+    ['Can you share the link for GrindSheet', 'https://github.com/vp-27/grindsheet'],
+    ['GrindSheet GitHub', 'https://github.com/vp-27/grindsheet'],
+    ['Could you send me your technical résumé', '/resumes/Vandan_Patel_CS.pdf'],
+    ['résumé', '/resumes/Vandan_Patel_CS.pdf'],
+    ['Java', '/resumes/Vandan_Patel_CS.pdf'],
+    ['zz-no-match', undefined],
+  ]) {
+    for (const query of [prompt, `${prompt}?`]) {
+      let requests = 0
+      const answer = await processAIQueryAsync(query, undefined, async () => {
+        requests++
+        return Response.json({ answer: 'Unexpected model call' })
+      })
+      assert.equal(requests, 0, query)
+      assert.equal(answer.source, 'portfolio', query)
+      if (url) assert.ok(answer.actionUrl === url || answer.actionLinks?.some((link) => link.url === url), query)
+    }
+  }
 })
 
 test('submitting Financial Modeling requests an explanation and preserves both matching entries', async () => {

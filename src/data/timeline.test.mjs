@@ -21,6 +21,16 @@ test('day and week ranges use distinct real durations and preserve their exact e
   assert.equal(week.at(-1).timestamp, now.getTime())
 })
 
+test('the scrubber shows clock time, calendar days, or months according to range', () => {
+  const clock = filterTimelineData('1D', now)
+  assert.match(clock[0].time, /\d+:\d{2}/)
+  assert.ok(new Set(clock.map((point) => point.time)).size > 24)
+  for (const range of ['1W', '1M']) {
+    assert.equal(filterTimelineData(range, now).at(-1).time, 'Oct 24')
+  }
+  assert.equal(filterTimelineData('ALL', now).at(-1).time, 'Oct 2026')
+})
+
 test('calendar ranges clamp month ends correctly, including leap years', () => {
   const month = filterTimelineData('1M', new Date('2026-10-31T12:30:00Z'))
   assert.equal(month[0].timestamp, Date.parse('2026-09-30T12:30:00Z'))

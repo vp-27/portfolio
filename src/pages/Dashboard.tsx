@@ -3,8 +3,6 @@ import { useLocation } from 'react-router-dom'
 import { useReducedMotion } from 'framer-motion'
 import { usePortfolioSearch } from '../context/portfolioSearch'
 import { scrollToVisibleElement } from '../utils/navigation'
-import { searchPortfolio } from '../utils/portfolioSearch'
-import { getChartSearchPreview } from '../utils/chartSearch'
 import PortfolioHeader from '../components/PortfolioHeader'
 import PortfolioChart from '../components/PortfolioChart'
 import AboutAndSkills from '../components/AboutAndSkills'
@@ -16,8 +14,6 @@ import FluidBlobTransition, { type BlobFlightData } from '../components/FluidBlo
 import {
   filterTimelineData,
   skillCategories,
-  professionalExperiences,
-  portfolioProjects,
   portfolioEducation,
   careerMilestones,
   timelineRanges,
@@ -34,6 +30,8 @@ export default function Dashboard() {
   const [hoveredCardMilestone, setHoveredCardMilestone] = useState<string | null>(null)
   const {
     query: searchQuery,
+    matches,
+    chartSearch,
     result: aiResult,
     isLoading: isAILoading,
     loadingPhase,
@@ -46,7 +44,6 @@ export default function Dashboard() {
     setHoveredPoint(null)
     setHoveredCardMilestone(null)
   }, [searchQuery])
-  const chartSearch = useMemo(() => getChartSearchPreview(searchQuery), [searchQuery])
   // Search spans the complete career. Keep the chosen range separately so
   // clearing the query restores it without changing the history or stock texture.
   const displayedRange = chartSearch.active ? 'ALL' : timeRange
@@ -54,7 +51,18 @@ export default function Dashboard() {
   const [blobFlight, setBlobFlight] = useState<BlobFlightData | null>(null)
   const location = useLocation()
   const reducedMotion = useReducedMotion()
-  const isFiltering = searchPortfolio(searchQuery).active
+  const isFiltering = matches.active
+  const filterSkills = matches.active && !matches.entities.length && matches.terms.length > 0
+  const visibleCategories = useMemo(() => {
+    if (!filterSkills) return skillCategories
+    const ids = new Set(matches.skills.map((skill) => skill.id))
+    return skillCategories
+      .map((category) => ({
+        ...category,
+        skills: category.skills.filter((skill) => ids.has(skill.id)),
+      }))
+      .filter((category) => category.skills.length)
+  }, [filterSkills, matches])
   const milestoneMap = useMemo(
     () => Object.fromEntries(careerMilestones.map(({ label, type, id }) => [label, { type, id }])),
     [],
@@ -316,6 +324,7 @@ export default function Dashboard() {
 
               <div className="relative z-10 px-4 md:px-4">
                 <BuyingPower
+                  hasMilestones={chartData.some((point) => point.label)}
                   activeMilestone={activeHoveredPoint?.label || null}
                   onJumpToMilestone={(label, origin) => {
                     if (chartSearch.active) clearSearch()
@@ -327,7 +336,7 @@ export default function Dashboard() {
                 />
                 {searchQuery.trim() && (
                   <PortfolioSearchPanel
-                    query={searchQuery}
+                    matches={matches}
                     result={aiResult}
                     isLoading={isAILoading}
                     loadingPhase={loadingPhase}
@@ -344,7 +353,8 @@ export default function Dashboard() {
                 data-section="about"
               >
                 <AboutAndSkills
-                  skillCategories={skillCategories}
+                  skillCategories={visibleCategories}
+                  filterSkills={filterSkills}
                   searchQuery={searchQuery}
                   showOnlyAbout={true}
                   onSkillClick={handleSkillClick}
@@ -355,8 +365,7 @@ export default function Dashboard() {
               {/* Portfolio Sections - Experience, Projects, Education, Certifications */}
               <div className="px-4 md:px-4">
                 <PortfolioSections
-                  experiences={professionalExperiences}
-                  projects={portfolioProjects}
+                  matches={matches}
                   education={portfolioEducation}
                   highlightedItem={highlightedItem}
                   hoveredItem={hoveredChartItem}
@@ -379,7 +388,8 @@ export default function Dashboard() {
                 data-sidebar-scroll="true"
               >
                 <AboutAndSkills
-                  skillCategories={skillCategories}
+                  skillCategories={visibleCategories}
+                  filterSkills={filterSkills}
                   searchQuery={searchQuery}
                   onSkillClick={handleSkillClick}
                   isContactHighlighted={isContactHighlighted}
@@ -391,7 +401,8 @@ export default function Dashboard() {
           {/* Skills Section (Mobile Only, Bottom) */}
           <div className="lg:hidden px-4 mt-8 mb-6" data-section="skills">
             <AboutAndSkills
-              skillCategories={skillCategories}
+              skillCategories={visibleCategories}
+              filterSkills={filterSkills}
               searchQuery={searchQuery}
               showOnlySkills={true}
               onSkillClick={handleSkillClick}

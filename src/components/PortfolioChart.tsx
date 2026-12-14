@@ -1,5 +1,10 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type PointerEvent } from 'react'
-import { shouldPreviewMilestone, type ArmedMilestone } from '../utils/chartInteraction'
+import {
+  milestoneHitRadius,
+  nearestMilestone,
+  shouldPreviewMilestone,
+  type ArmedMilestone,
+} from '../utils/chartInteraction'
 import type { ChartDataPoint } from '../types'
 import type { ChartSearchPreview } from '../utils/chartSearch'
 import { searchEnergyPath, type SearchPhase } from '../utils/searchPresentation'
@@ -124,17 +129,12 @@ export default function PortfolioChart({
     : candidate
   const energyFade = Math.min(0.96, size.height / (waveDestination?.y || size.height))
 
-  const pointAt = (clientX: number, touch = false) => {
-    const localX = clientX - (container.current?.getBoundingClientRect().left ?? 0)
-    const nearestMilestone = navigableMilestones.reduce<ChartDataPoint | null>(
-      (nearest, point) =>
-        Math.abs(x(point) - localX) < (nearest ? Math.abs(x(nearest) - localX) : touch ? 24 : 12)
-          ? point
-          : nearest,
-      null,
-    )
+  const pointAt = (clientX: number, clientY: number, touch: boolean) => {
+    const rect = container.current?.getBoundingClientRect()
+    const localX = clientX - (rect?.left ?? 0)
+    const localY = clientY - (rect?.top ?? 0)
     return (
-      nearestMilestone ??
+      nearestMilestone(navigableMilestones, x, y, localX, localY, touch) ??
       data.reduce<ChartDataPoint | null>(
         (nearest, point) =>
           !nearest || Math.abs(x(point) - localX) < Math.abs(x(nearest) - localX) ? point : nearest,
@@ -177,7 +177,7 @@ export default function PortfolioChart({
       Math.hypot(event.clientX - pointerStart.current.x, event.clientY - pointerStart.current.y) > 8
     )
       dragged.current = true
-    select(pointAt(event.clientX, event.pointerType === 'touch'))
+    select(pointAt(event.clientX, event.clientY, event.pointerType === 'touch'))
   }
 
   return (
@@ -200,7 +200,11 @@ export default function PortfolioChart({
           width="100%"
           height="100%"
           role="group"
-          aria-label="Career milestones. Focus a milestone and press Enter to explore it."
+          aria-label={
+            navigableMilestones.length
+              ? 'Career milestones. Focus a milestone and press Enter to explore it.'
+              : 'No milestones in this view.'
+          }
           aria-describedby={searching ? 'timeline-search-controls' : undefined}
           onPointerDown={(event) => {
             touchInput.current = event.pointerType === 'touch'
@@ -222,7 +226,11 @@ export default function PortfolioChart({
             pointerStart.current = null
           }}
           onClick={(event) =>
-            activate(pointAt(event.clientX, touchInput.current), event.clientX, event.clientY)
+            activate(
+              pointAt(event.clientX, event.clientY, touchInput.current),
+              event.clientX,
+              event.clientY,
+            )
           }
           className={`overflow-visible ${selected?.label ? 'cursor-pointer' : ''}`}
         >
@@ -356,8 +364,10 @@ export default function PortfolioChart({
                 aria-label={`${point.label}, ${point.time}. Explore milestone.`}
                 onFocus={() => select(point)}
                 onClick={(event) => {
+                  // Pointer clicks bubble to the chart for distance-based hit testing.
+                  if (event.detail !== 0) return
                   event.stopPropagation()
-                  activate(point, event.clientX, event.clientY)
+                  activate(point, event.clientX, event.clientY, true)
                 }}
                 onKeyDown={(event) => {
                   if (event.key === 'Enter' || event.key === ' ') {
@@ -370,7 +380,7 @@ export default function PortfolioChart({
                 className={`milestone-dot ${muted ? 'pointer-events-none' : 'cursor-pointer'}`}
                 opacity={muted ? 0.2 : 1}
               >
-                <circle r="16" fill="transparent" />
+                <circle r={milestoneHitRadius} fill="transparent" />
                 <circle
                   className="milestone-dot-core"
                   r={highlighted ? 6 : matched ? 5 : 4}

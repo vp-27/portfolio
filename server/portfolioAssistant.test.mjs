@@ -125,7 +125,25 @@ test('a short skill topic sends only its highest ranked published examples', asy
       return providerResponse('Amazon and PerkPal provide published financial modeling examples.')
     },
   })
-  assert.equal((await handler(request('Financial Modeling'))).status, 200)
+  for (const query of ['Financial Modeling', 'Financial Modeling?'])
+    assert.equal((await handler(request(query))).status, 200)
+})
+
+test('a submitted project name sends the project facts needed for an overview', async () => {
+  const handler = createPortfolioAssistantHandler({
+    env: () => ({ GEMINI_API_KEY: 'server-test-key' }),
+    fetch: async (_url, init) => {
+      const prompt = JSON.parse(init.body).systemInstruction.parts[0].text
+      const context = JSON.parse(prompt.split('Public portfolio records:\n')[1])
+      assert.equal(context.experience.length, 0)
+      assert.equal(context.projects.length, 1)
+      assert.equal(context.projects[0].name, portfolioProjects.find((project) => project.id === 'gale').name)
+      assert.ok(context.projects[0].duration)
+      return providerResponse()
+    },
+  })
+  for (const query of ['GALE', 'GALE?'])
+    assert.equal((await handler(request(query))).status, 200)
 })
 
 test('model context includes the same public contact, resume, and project destinations as the UI', async () => {

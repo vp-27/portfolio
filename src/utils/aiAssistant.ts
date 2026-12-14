@@ -9,6 +9,7 @@ import { profile, resumes } from '../data/profile'
 import type { Experience, Project } from '../types'
 import {
   searchPortfolio,
+  normalizeSearch as normalize,
   describeListedSkills,
   isNaturalLanguageQuery,
   type PortfolioSearchTarget,
@@ -52,15 +53,11 @@ const contactLinks: ActionLink[] = [
 ]
 const defaultChips = ['Tell me about Amazon SCOT', 'Tell me about GALE', 'Why CS & Finance?']
 
-const normalize = (text: string) =>
-  text
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, ' ')
-    .trim()
 const containsPhrase = (query: string, phrase: string) =>
   ` ${query} `.includes(` ${normalize(phrase)} `)
 const matchesAny = (query: string, phrases: string[]) =>
   phrases.some((phrase) => containsPhrase(query, phrase))
+const resumeTerms = ['resume', 'resumes', 'cv']
 
 function result(answer: string, options: Partial<AIQueryResult> = {}): AIQueryResult {
   return {
@@ -183,7 +180,7 @@ function describeProject(query: string, project: Project, milestone: string | nu
  */
 function processPortfolioAnswer(query: string): AIQueryResult {
   const q = normalize(query)
-  const wantsResume = matchesAny(q, ['resume', 'resumes', 'cv'])
+  const wantsResume = matchesAny(q, resumeTerms)
   if (wantsResume) {
     if (matchesAny(q, ['cs', 'computer science', 'swe', 'software', 'technical', 'tech'])) {
       return result(
@@ -253,7 +250,7 @@ function processPortfolioAnswer(query: string): AIQueryResult {
     ])
   ) {
     return result(
-      'Vandan studies Computer Science, Finance, and Data Science. His published work connects these areas through financial analysis and automation at Amazon SCOT, a SEC filing API, and algorithmic trading software.',
+      'Vandan studies Computer Science, Finance, and Data Science. His published work connects these areas through financial analysis and automation at Amazon SCOT, an SEC filing API, and algorithmic trading software.',
       {
         actionLinks: [csResume, financeResume],
       },
@@ -287,6 +284,10 @@ function processPortfolioAnswer(query: string): AIQueryResult {
       'gpa',
       'education',
       'college',
+      'school',
+      'grad date',
+      'computer science',
+      'data science',
       'university',
       'degree',
       'degrees',
@@ -311,6 +312,29 @@ function processPortfolioAnswer(query: string): AIQueryResult {
           'Tell me about Amazon SCOT',
           'What certifications does he have?',
         ],
+      },
+    )
+  }
+
+  if (
+    matchesAny(q, [
+      'interests',
+      'hobbies',
+      'outside work',
+      'outside of work',
+      'running',
+      'activities',
+      'free time',
+      'mountain biking',
+      'cars',
+      'poker',
+      'legos',
+    ])
+  ) {
+    return result(
+      `Published activities and interests: ${portfolioInterests.map((item) => item.name).join(', ')}.`,
+      {
+        suggestedChips: ['Why CS & Finance?', 'What projects has he built?', 'Contact Vandan'],
       },
     )
   }
@@ -351,27 +375,6 @@ function processPortfolioAnswer(query: string): AIQueryResult {
         targetType: 'experience',
         actionLinks: [csResume, financeResume],
         suggestedChips: ['Tell me about Amazon SCOT', 'Tell me about SEBS', 'Tell me about Moweb'],
-      },
-    )
-  }
-
-  if (
-    matchesAny(q, [
-      'interests',
-      'hobbies',
-      'outside work',
-      'activities',
-      'free time',
-      'mountain biking',
-      'cars',
-      'poker',
-      'legos',
-    ])
-  ) {
-    return result(
-      `Published activities and interests: ${portfolioInterests.map((item) => item.name).join(', ')}.`,
-      {
-        suggestedChips: ['Why CS & Finance?', 'What projects has he built?', 'Contact Vandan'],
       },
     )
   }
@@ -445,8 +448,7 @@ function processPortfolioAnswer(query: string): AIQueryResult {
 }
 
 // Answer context and visible results use exactly the same search intent and ranking.
-export function processAIQuery(query: string): AIQueryResult {
-  const matches = searchPortfolio(query)
+export function processAIQuery(query: string, matches = searchPortfolio(query)): AIQueryResult {
   if (!matches.active) return processPortfolioAnswer(query)
 
   // Some published skills have no detailed case study yet. A real skill match is
@@ -503,6 +505,7 @@ export async function processAIQueryAsync(
   query: string,
   signal?: AbortSignal,
   request: typeof fetch = fetch,
+  matches = searchPortfolio(query),
 ): Promise<AIQueryResult> {
   const throwIfAborted = () => {
     if (signal?.aborted) throw new DOMException('Portfolio query cancelled', 'AbortError')
@@ -510,16 +513,24 @@ export async function processAIQueryAsync(
   throwIfAborted()
   await Promise.resolve()
   throwIfAborted()
-  const fallback = processAIQuery(query)
-  // Contact shortcuts keep their verified prose and links together.
+  const fallback = processAIQuery(query, matches)
+  const normalized = normalize(query)
+  // Published downloads and link requests already have a verified destination.
   const contactLookup =
-    /^(contact(?: details| info(?:rmation)?)?|email|linkedin|github)(?: vandan(?: patel)?)?$/.test(
-      normalize(query),
+    /^(?:(?:what is|where is|show me|give me) )?(?:his |your |vandan(?: patel)? s )?(contact(?: details| info(?:rmation)?)?|email(?: address)?|linkedin(?: profile)?|github(?: profile)?|how (?:can|do) i (?:reach|contact|get in touch with))(?: vandan(?: patel)?| you| him)?$/.test(
+      normalized,
     )
-  // A submitted topic can need an explanation even if it is only a skill name.
-  // Direct lookups already have their own published descriptions or actions.
-  const matchedTopic = fallback.targetType === null && !!fallback.matchingTargets?.length
-  if (contactLookup || (!isNaturalLanguageQuery(query) && !matchedTopic)) return fallback
+  if (contactLookup || matchesAny(normalized, resumeTerms) || matches.projectLinkLookup)
+    return fallback
+
+  // Submission is the signal to ask for an explanation. A lone unmatched
+  // keyword stays local, while a phrase can ask something the filters can't find.
+  const hasExamples = matches.active && matches.targets.length > 0
+  const listedSkill = matches.skills.some((skill) =>
+    [skill.name, ...(skill.searchTerms ?? [])].some((name) => normalized === normalize(name)),
+  )
+  const hasMultipleWords = query.trim().split(/\s+/).filter(normalize).length > 1
+  if (!hasExamples && (!hasMultipleWords || listedSkill)) return fallback
 
   const controller = new AbortController()
   const cancel = () => controller.abort()

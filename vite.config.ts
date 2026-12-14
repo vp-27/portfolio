@@ -7,6 +7,12 @@ export default defineConfig(({ mode }) => {
   // Load only server credentials here, never into import.meta.env or define.
   const env = loadEnv(mode, process.cwd(), 'GEMINI_')
   return {
+    server: {
+      fs: {
+        // Retain Vite's default exclusions and keep local résumé drafts private.
+        deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', '**/src/assets/resume/**'],
+      },
+    },
     plugins: [
       react(),
       {

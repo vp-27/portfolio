@@ -11,6 +11,8 @@ export interface PortfolioSearchTarget {
 
 export const normalizeSearch = (text: string) =>
   text
+    .normalize('NFKD')
+    .replace(/\p{M}/gu, '')
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, ' ')
     .trim()
@@ -81,8 +83,10 @@ const entityAliases: { type: 'experience' | 'project'; id: string; aliases: stri
 ]
 
 const skills = skillCategories.flatMap((category) => category.skills)
-const skillTerms = Array.from(
-  new Set([
+const skillsByName = new Map(skills.map((skill) => [normalizeSearch(skill.name), skill]))
+const knownTerms = new Set(
+  [
+    'intern',
     ...skillCategories.flatMap((category) =>
       category.skills.flatMap((skill) => [
         skill.name,
@@ -92,10 +96,11 @@ const skillTerms = Array.from(
     ),
     ...portfolioProjects.flatMap((project) => project.technologies || []),
     ...professionalExperiences.flatMap((experience) => experience.technologies || []),
-  ]),
+  ]
+    .map(normalizeSearch)
+    .filter((term) => term.length > 1)
+    .sort((a, b) => b.length - a.length),
 )
-  .filter((term) => normalizeSearch(term).length > 1)
-  .sort((a, b) => b.length - a.length)
 
 const queryWords = new Set(
   `a an the and or to of for in on at by with from me i you your he his him they their vandan patel what why how who where when which is are was were do does did can could has have had tell show explain describe compare versus vs between list find search about using use uses used built build builds worked work projects project experience experiences skills skill tools tool technologies technology tech stack please all any both know more related portfolio languages language frameworks framework technical financial platforms databases s t`.split(
@@ -103,41 +108,46 @@ const queryWords = new Set(
   ),
 )
 
+const projectLinkWords = /\b(github|repo|repository|source code|demo|live|link|url|open|view|get)\b/g
+const projectLinkRequest = /\b(github|repo|repository|source code|demo|link|url|open|view|visit)\b/
+const projectLinkFiller = /\b(a|an|the|and|or|to|of|for|at|me|i|you|his|it|s|where|is|can|could|may|please|show|find|give|send|share|visit)\b/g
+
 export function matchesSearchTerm(text: string, term: string): boolean {
-  if (contains(text, term)) return true
-  const selectedSkill = skills.find(
-    (skill) => normalizeSearch(skill.name) === normalizeSearch(term),
-  )
+  const normalized = normalizeSearch(text)
+  term = normalizeSearch(term)
+  if (` ${normalized} `.includes(` ${term} `)) return true
+  const selectedSkill = skillsByName.get(term)
   // A full grouped label means either constituent, not the literal combined phrase.
   // This does not make a query for PostgreSQL match Supabase, or Java match JavaScript.
   if (selectedSkill?.searchTerms?.some((phrase) => contains(text, phrase))) return true
-  const listedSkill = skills.find((skill) => normalizeSearch(skill.name) === normalizeSearch(text))
+  const listedSkill = skillsByName.get(normalized)
   if (listedSkill?.searchTerms?.some((phrase) => contains(phrase, term))) return true
   // Complete known skills match whole words (Java must not become JavaScript).
   // Unknown final fragments still support incremental typing, e.g. "Pyth".
   return (
     term.length >= 3 &&
-    !skillTerms.some((skill) => normalizeSearch(skill) === term) &&
+    !knownTerms.has(term) &&
     !term.includes(' ') &&
-    normalizeSearch(text)
+    normalized
       .split(' ')
       .some((word) => word.startsWith(term))
   )
 }
 
 export function getSearchIntent(query: string) {
-  const normalized = normalizeSearch(query)
+  const normalized = normalizeSearch(query).replace(/\bintern(?:ship)?s?\b/g, 'intern')
   const mode: 'all' | 'any' = /\bor\b/.test(normalized) ? 'any' : 'all'
   const inactive = {
     active: false,
     terms: [] as string[],
     entities: [] as typeof entityAliases,
     mode,
+    projectLinkLookup: false,
   }
   if (!normalized) return inactive
-  // Contact/resume/education requests remain informational, even when they name a discipline.
+  // Route direct profile questions before interpreting their words as card filters.
   if (
-    /\b(resume|resumes|cv|contact|email|education|degree|degrees|gpa|graduation|certifications|certification)\b/.test(
+    /\b(resumes?|cv|contact|email|reach|get in touch|education|degrees?|gpa|graduation|graduate|graduating|grad date|certifications?)\b/.test(
       normalized,
     )
   ) {
@@ -145,14 +155,13 @@ export function getSearchIntent(query: string) {
   }
   // A skill such as Amazon Bedrock is not a request for the Amazon employer card.
   let entityQuery = ` ${normalized} `
-  for (const skill of skills)
-    entityQuery = entityQuery.replaceAll(` ${normalizeSearch(skill.name)} `, ' ')
+  for (const name of skillsByName.keys()) entityQuery = entityQuery.replaceAll(` ${name} `, ' ')
   const entities = entityAliases.filter((entity) =>
     entity.aliases.some((alias) => contains(entityQuery, alias)),
   )
   if (
     !entities.length &&
-    (/\b(github|linkedin|interests|hobbies|rutgers|honors|majors|major|certified)\b/.test(
+    (/\b(github|linkedin|interests|hobbies|outside (?:of )?work|free time|activities|mountain biking|running|cars|poker|legos|rutgers|honors|majors?|certified|college|school|university|computer science|data science|phi beta kappa)\b/.test(
       normalized,
     ) ||
       /^(why cs|why finance|cs and finance|cs finance)\b/.test(normalized) ||
@@ -168,10 +177,24 @@ export function getSearchIntent(query: string) {
     .map(normalizeSearch)
     .sort((a, b) => b.length - a.length)
   for (const phrase of phrases) remaining = remaining.replaceAll(` ${phrase} `, ' ')
+  const hasProject = entities.some((entity) => entity.type === 'project')
+  const projectLinkLookup =
+    hasProject &&
+    projectLinkRequest.test(remaining) &&
+    remaining
+      .replace(projectLinkWords, ' ')
+      .replace(projectLinkFiller, ' ')
+      .trim() === ''
+  if (projectLinkLookup) return { active: true, terms: [], entities, mode, projectLinkLookup }
+
+  // Navigation words qualify a named project, not its technology or description.
+  if (hasProject) {
+    remaining = remaining.replace(projectLinkWords, ' ')
+    remaining = ' ' + remaining.trim().replace(/\s+/g, ' ') + ' '
+  }
   const terms: string[] = []
-  for (const skill of skillTerms) {
-    const term = normalizeSearch(skill)
-    if (contains(remaining, term)) {
+  for (const term of knownTerms) {
+    if (remaining.includes(` ${term} `)) {
       terms.push(term)
       remaining = remaining.replaceAll(` ${term} `, ' ')
     }
@@ -184,7 +207,7 @@ export function getSearchIntent(query: string) {
   )
   const uniqueTerms = [...new Set(terms)]
   if (!uniqueTerms.length && !entities.length) return inactive
-  return { active: true, terms: uniqueTerms, entities, mode }
+  return { active: true, terms: uniqueTerms, entities, mode, projectLinkLookup }
 }
 
 export function searchPortfolio(
@@ -250,6 +273,8 @@ export function searchPortfolio(
     ],
   }
 }
+
+export type PortfolioMatches = ReturnType<typeof searchPortfolio>
 
 export function describeListedSkills(skills: Skill[]): string {
   return `Listed ${skills.length === 1 ? 'skill' : 'skills'}: ${skills.map((skill) => skill.name).join(', ')}.`

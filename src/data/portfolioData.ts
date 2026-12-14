@@ -83,24 +83,17 @@ export const professionalExperiences: Experience[] = [
     startDate: 'May 2026',
     endDate: 'Aug 2026',
     logoUrl: '/images/experience_images/amazon.png',
-    highlights: [
-      'Reconciled $15M+ in monthly liquidation costs to published close totals for the first time, separating algorithmic and manual cost drivers.',
+    bullets: [
+      'Reconciled $15M+ in monthly liquidation costs to published close totals for the first time, separating algorithmic and manual cost drivers through P&L variance attribution.',
       'Built a headless Excel engine with 99.86% output fidelity and a 5,700× speedup on its main aggregation workload. Exposed workbook data through MCP.',
-      'Audited 12K+ liquidation records and found that 31% of volume ran outside the controlled system. Leadership used the findings in its close narrative.',
+      'Audited 12K+ liquidation records and used SQL to identify activity outside the standard recommendation process. Leadership used the findings in its close narrative.',
+      'Built an AI agent with the Strands Agents SDK and Amazon Bedrock, deployed it on EC2, and helped 30+ finance employees find resources and their owners.',
+      'Prototyped a knowledge system with a directory crawler, REST API, and two MCP servers. Narrowed the pilot to one team after identifying team-specific data requirements.',
       'Added two layers of authorization to session auto-titling on an AI platform serving 30,000+ users. Made chat opt-in, uncovered five bugs, and added regression tests.',
+      'Redesigned an internal AI platform’s interface and information architecture. Its creators requested a review for broader adoption.',
       'Built the first monthly forecast for inventory flagged for liquidation and back-tested it over 24 months.',
     ],
-    bullets: [
-      'Built P&L variance attribution decomposing volatile $15M+/month liquidation costs into algorithmic vs manual drivers, explaining MoM/YoY swings and establishing the first tie-out to published close totals.',
-      'Identified 31% of volume executing outside the controlled system and a multimillion-dollar definition gap driving unreconciled variance through an audit of 12K+ records, with findings adopted into senior leadership\'s close narrative.',
-      'Rebuilt a session auto-titling feature for Amazon\'s internal AI agent platform (30,000+ users) behind a two-layer fail-closed gate after a security review found revoked users could bypass usage limits.',
-      'Reworked an auto-triggered chat flow into an opt-in starter experience, preventing unnecessary runs for users restarting after crashes, uncovering five latent bugs and adding regression tests that reproduced failures in the original implementation.',
-      'Built headless Excel compute engine with a custom formula evaluator and dependency graph, exposing workbook data through MCP for rapid LLM access while achieving 99.86% output fidelity and a 5,700× speedup on its primary aggregation workload.',
-      'Represented a finance team in director-sponsored cross-team knowledgebase initiative as primary technical contributor; prototyped an org-wide knowledge system with directory crawler, REST API, and two MCP servers, narrowing to a single-team pilot after identifying team-specific data requirements.',
-      'Redesigned the UI and information architecture of an internal AI platform without a dedicated design team, implementing and documenting a substantially restructured experience that its creators requested to evaluate for broader adoption.',
-      'Developed monthly forecast for backlog of inventory flagged for liquidation, establishing a first forward-looking view where none existed, back-tested over a 24-month window with documented error metrics.'
-    ],
-    technologies: ['Financial Modeling', 'Variance Attribution', 'Agentic AI', 'MCP', 'Headless Excel Engine', 'Python', 'System Architecture'],
+    technologies: ['Financial Modeling', 'Variance Attribution', 'Agentic AI', 'MCP', 'Headless Excel Engine', 'Python', 'SQL', 'Amazon Bedrock', 'System Architecture'],
     brandColor: '#FF9900',
   },
   {
@@ -121,7 +114,7 @@ export const professionalExperiences: Experience[] = [
   {
     id: '2',
     company: 'Moweb Technologies',
-    position: 'Software Engineering / Data Engineer Intern',
+    position: 'Software Engineering Intern',
     location: 'Secaucus, NJ',
     startDate: 'Jul 2025',
     endDate: 'Aug 2025',
@@ -157,7 +150,7 @@ export const portfolioProjects: Project[] = [
     subtitle: 'Launched a dependency-free algorithm-practice platform in vanilla JavaScript with custom pub/sub state store and multi-model LLM grading pipeline.',
     duration: 'Apr 2026 – Present',
     bullets: [
-      'Launched dependency-free algorithm-practice platform in vanilla JavaScript with a custom pub/sub state store and Elo-based adaptive difficulty across 18 algorithmic categories',
+      'Launched dependency-free algorithm-practice platform in vanilla JavaScript with a custom pub/sub state store and Elo-based adaptive difficulty across 20 algorithm patterns',
       'Engineered a multi-model LLM grading pipeline with regex-based fast paths and automatic model fallback, plus an adversarial audit system for contested answers',
     ],
     technologies: ['Vanilla JavaScript', 'Gemini API', 'Pub/Sub State Store', 'Elo Engine', 'LLMs'],
@@ -181,7 +174,7 @@ export const portfolioProjects: Project[] = [
     id: '3',
     name: 'GrindSheet',
     subtitle: 'Built a SwiftUI fitness tracker integrating HealthKit across 10+ metrics with Supabase authentication and cross-device sync.',
-    duration: 'May 2025 – Sep 2025',
+    duration: 'Sep 2025 – Present',
     bullets: [
       'Built a SwiftUI fitness tracker integrating HealthKit across 10+ metrics with Supabase authentication and cross-device sync',
       'Implemented de-duplication using logs as the source of truth and Apple Watch workouts only when no matching logs existed',
@@ -194,10 +187,10 @@ export const portfolioProjects: Project[] = [
   {
     id: '1',
     name: 'Algorithmic Stock Trading',
-    subtitle: 'Constructed a Python Alpaca trading bot executing 100+ transactions via volatility and price action signals with dynamic position sizing.',
+    subtitle: 'Constructed a Python Alpaca trading bot executing 150+ transactions via volatility and price action signals with dynamic position sizing.',
     duration: 'Nov 2024 – Jul 2025',
     bullets: [
-      'Constructed Python Alpaca trading bot executing 100+ transactions via volatility and price action signals with dynamic sizing and stop-loss sustaining 10% paper return and Sharpe 1.7 while minimizing daily volatility',
+      'Constructed Python Alpaca trading bot executing 150+ transactions via volatility and price action signals with dynamic sizing and stop-loss sustaining 10% paper return and Sharpe 1.7 while minimizing daily volatility',
       'Synthesized trade signals by analyzing historical volatility trends and intraday price action, backtested daily across 100+ simulations',
     ],
     technologies: ['Python', 'Alpaca API', 'Pandas', 'NumPy', 'Risk Analytics'],
@@ -295,6 +288,12 @@ export const portfolioInterests: Interest[] = [
     name: 'Poker',
     category: 'Interest',
     icon: '♠️',
+  },
+  {
+    id: '9',
+    name: 'Running',
+    category: 'Interest',
+    icon: '🏃',
   },
   {
     id: '8',

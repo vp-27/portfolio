@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import type { ChartSearchPreview } from '../utils/chartSearch'
 
 interface BuyingPowerProps {
+  hasMilestones: boolean
   activeMilestone?: string | null
   onJumpToMilestone?: (label: string, origin?: { x: number; y: number }) => void
   search?: ChartSearchPreview
@@ -12,12 +13,14 @@ interface BuyingPowerProps {
 }
 
 export default function BuyingPower({
+  hasMilestones,
   activeMilestone,
   onJumpToMilestone,
   search,
   onSearchSubmit,
   isSearching = false,
 }: BuyingPowerProps) {
+  const hint = hasMilestones ? 'Tap a dot to explore' : 'Select ALL to see milestones'
   const [hasSeenTimelineHint, setHasSeenTimelineHint] = useState(() => {
     return typeof sessionStorage !== 'undefined' && sessionStorage.getItem('bpTimelineSeen') === '1'
   })
@@ -102,10 +105,10 @@ export default function BuyingPower({
         <div className="hidden md:flex w-full items-center justify-between py-1 px-2">
           <div className="flex items-center gap-2">
             <span className="text-white text-sm">Career timeline</span>
-            <MousePointerClick className="w-4 h-4 text-gray-500" />
+            {hasMilestones && <MousePointerClick className="w-4 h-4 text-gray-500" />}
           </div>
           <div className="flex items-center gap-2">
-            <span className="text-white font-medium text-sm">Tap a dot to explore</span>
+            <span className="text-white font-medium text-sm">{hint}</span>
           </div>
         </div>
 
@@ -121,7 +124,7 @@ export default function BuyingPower({
                 </span>
               </div>
             ) : (
-              <MousePointerClick className="w-4 h-4 text-gray-500 shrink-0" />
+              hasMilestones && <MousePointerClick className="w-4 h-4 text-gray-500 shrink-0" />
             )}
           </div>
 
@@ -140,7 +143,7 @@ export default function BuyingPower({
                 <ArrowDown className="w-3.5 h-3.5 stroke-[2.5]" />
               </button>
             ) : (
-              <span className="text-gray-400 font-medium text-xs">Tap a dot to explore</span>
+              <span className="text-gray-400 font-medium text-xs">{hint}</span>
             )}
           </div>
         </div>

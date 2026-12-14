@@ -34,13 +34,6 @@ const milestoneDefinitions: readonly Omit<CareerMilestone, 'value'>[] = [
     id: '5',
   },
   {
-    date: '2025-05-01',
-    label: 'GrindSheet',
-    category: 'Project',
-    type: 'project',
-    id: '3',
-  },
-  {
     date: '2025-07-01',
     label: 'Moweb Technologies',
     category: 'Internship',
@@ -53,6 +46,14 @@ const milestoneDefinitions: readonly Omit<CareerMilestone, 'value'>[] = [
     category: 'Internship',
     type: 'experience',
     id: '1',
+  },
+  // The two September milestones share a month. Offset the second marker for the chart.
+  {
+    date: '2025-09-15',
+    label: 'GrindSheet',
+    category: 'Project',
+    type: 'project',
+    id: '3',
   },
   {
     date: '2025-12-01',
@@ -104,7 +105,16 @@ const datedMilestones = careerMilestones.map((milestone) => ({
   timestamp: Date.parse(`${milestone.date}T00:00:00Z`),
 }))
 const firstTimestamp = datedMilestones[0].timestamp
-const dateFormatter = new Intl.DateTimeFormat('en-US', {
+const timeFormatter = new Intl.DateTimeFormat('en-US', {
+  hour: 'numeric',
+  minute: '2-digit',
+})
+const dayFormatter = new Intl.DateTimeFormat('en-US', {
+  month: 'short',
+  day: 'numeric',
+  timeZone: 'UTC',
+})
+const monthFormatter = new Intl.DateTimeFormat('en-US', {
   month: 'short',
   year: 'numeric',
   timeZone: 'UTC',
@@ -125,7 +135,7 @@ function marketNoise(timestamp: number, scale: number, seed: number): number {
   return randomAt(index, seed) * (1 - fraction) + randomAt(index + 1, seed) * fraction
 }
 
-function pointAt(timestamp: number): ChartDataPoint {
+function pointAt(timestamp: number, formatter: Intl.DateTimeFormat): ChartDataPoint {
   const nextIndex = datedMilestones.findIndex((milestone) => milestone.timestamp > timestamp)
   const previous =
     datedMilestones[nextIndex === -1 ? datedMilestones.length - 1 : Math.max(0, nextIndex - 1)]
@@ -160,7 +170,7 @@ function pointAt(timestamp: number): ChartDataPoint {
 
   return {
     timestamp,
-    time: dateFormatter.format(timestamp),
+    time: formatter.format(timestamp),
     value,
     ...(milestone ? { label: milestone.label, category: milestone.category } : {}),
   }
@@ -222,5 +232,7 @@ export function filterTimelineData(range: string, now = new Date()): ChartDataPo
       timestamps.add(milestone.timestamp)
   }
 
-  return [...timestamps].sort((a, b) => a - b).map(pointAt)
+  const formatter =
+    range === '1D' ? timeFormatter : range === '1W' || range === '1M' ? dayFormatter : monthFormatter
+  return [...timestamps].sort((a, b) => a - b).map((timestamp) => pointAt(timestamp, formatter))
 }

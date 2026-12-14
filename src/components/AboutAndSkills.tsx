@@ -4,11 +4,11 @@ import { GithubIcon, LinkedinIcon } from './BrandIcons'
 import type { SkillCategory } from '../types'
 import { profile } from '../data/profile'
 import SkillItem from './SkillItem'
-import { getSearchIntent, matchesSearchTerm } from '../utils/portfolioSearch'
 
 interface AboutAndSkillsProps {
   skillCategories: SkillCategory[]
   searchQuery?: string
+  filterSkills?: boolean
   showOnlyAbout?: boolean
   showOnlySkills?: boolean
   showOnlyContact?: boolean
@@ -100,6 +100,7 @@ function Contacts({ highlighted, compact = false }: { highlighted: boolean; comp
 export default function AboutAndSkills({
   skillCategories,
   searchQuery = '',
+  filterSkills = false,
   showOnlyAbout = false,
   showOnlySkills = false,
   showOnlyContact = false,
@@ -109,25 +110,13 @@ export default function AboutAndSkills({
   const [expandedLists, setExpandedLists] = useState<Set<string>>(new Set())
   const baseId = useId()
   const combined = !showOnlyAbout && !showOnlySkills && !showOnlyContact
-  const intent = getSearchIntent(searchQuery)
-  const shouldFilter = intent.active && intent.terms.length > 0
-  const categories = skillCategories
-    .map((category) => ({
-      ...category,
-      skills: category.skills.filter(
-        (skill) =>
-          !shouldFilter || intent.terms.some((term) => matchesSearchTerm(skill.name, term)),
-      ),
-    }))
-    .filter((category) => category.skills.length)
-
   const skills = (
     <div>
-      {categories.length === 0 && (
+      {skillCategories.length === 0 && (
         <p className="text-sm text-gray-400 py-4">No matching skills. Try another keyword.</p>
       )}
-      {categories.map((category) => {
-        const expanded = expandedLists.has(category.id) || shouldFilter
+      {skillCategories.map((category) => {
+        const expanded = expandedLists.has(category.id) || filterSkills
         const panelId = `${baseId}-${category.id}`
         return (
           <div key={category.id}>

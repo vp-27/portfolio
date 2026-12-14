@@ -1,9 +1,13 @@
 import { createContext, useContext } from 'react'
 import type { AIQueryResult } from '../utils/aiAssistant'
+import type { PortfolioMatches } from '../utils/portfolioSearch'
+import type { ChartSearchPreview } from '../utils/chartSearch'
 import type { SearchPhase } from '../utils/searchPresentation'
 
 export interface PortfolioSearchState {
   query: string
+  matches: PortfolioMatches
+  chartSearch: ChartSearchPreview
   result: AIQueryResult | null
   isLoading: boolean
   loadingPhase: SearchPhase

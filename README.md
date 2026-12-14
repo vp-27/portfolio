@@ -18,7 +18,9 @@ The chart uses native SVG and timestamps, with seeded decorative stock-style mov
 
 Typing filters published experience, projects, and skills. Multiple terms require all terms unless the query explicitly uses “or”; unknown modifiers are preserved. Submitted answers and result links use the same ranked matches. Browsing another section clears the Home search, and newer queries cancel earlier requests.
 
-Typing, submitting, and receiving an answer share one Search panel and the same matching entry links. Keyword searches return local results immediately. Questions can use Gemini through `POST /api/portfolio-assistant`; if credentials are missing or the provider fails, the published portfolio fallback uses the same interface without provider-status banners. Requests show a small progress indicator after 180ms, expanding into a center-out dot wave after one second. Both stop when the answer arrives, without an artificial minimum delay, and respect reduced motion. Model responses supply prose only; trusted links and result navigation remain local.
+The chart, results panel, and cards share one set of ranked matches. Skill-only searches show a skill count. Profile questions keep the portfolio visible. Press Enter or select Search deeper to ask Gemini about a matched topic or a phrase through `POST /api/portfolio-assistant`. A question mark is optional. Direct résumé, contact, and project link lookups use published answers. If credentials are missing or the provider fails, the assistant falls back to published portfolio content. Model responses supply prose only. Links and navigation stay local.
+
+Submitting starts the answer request immediately. Each matching milestone sends a 580 ms pulse with a 40 ms stagger. The dot wave then fades in over 180 ms and stays visible for at least 700 ms or until the answer arrives, whichever is later. Without matching milestones the wave starts immediately. Reduced motion uses a static indicator for at least 700 ms. Editing or clearing the query cancels both the request and the animation.
 
 To enable live answers, set `GEMINI_API_KEY` in `.env.local` for development and in the Vercel server environment for deployment, then restart/redeploy. `GEMINI_MODEL` is optional (default: `gemini-3.5-flash-lite`); choose a model available to the provider account. The Vite dev/preview middleware and Vercel `/api` function share the same handler. Only the public site records enter its context. The browser never reads the key; do not use a `VITE_`-prefixed provider secret.
 
@@ -26,7 +28,7 @@ API/client tests mock the provider. Live credentials and provider access still r
 
 ## Content maintenance
 
-Experience/project copy remains the existing published version, pending the owner’s content pass. The supplied resume drafts have not been copied into the site.
+Keep private drafts in `src/assets/resume/`, which Git ignores. Never import those files into the app. When updating a résumé, check the site’s job titles, dates, project metrics, and milestones against the new copy. Experience cards and search use the same bullet points.
 
 Replace the downloadable PDFs in `public/resumes/` with public-safe versions before publishing a resume update. The current links point to `Vandan_Patel_CS.pdf` and `Vandan_Patel_Finance.pdf`; omit personal phone numbers and home addresses from replacement PDFs. An APM download can be added when its public-safe PDF is ready.
 

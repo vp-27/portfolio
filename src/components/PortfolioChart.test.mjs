@@ -37,10 +37,18 @@ const curve = (markup) => markup.match(/<polyline[^>]*points="([^"]+)"/)[1]
 const renderRow = (query, extra = {}) =>
   renderToStaticMarkup(
     createElement(BuyingPower, {
+      hasMilestones: true,
       search: getChartSearchPreview(query),
       ...extra,
     }),
   )
+
+test('desktop and mobile only invite visitors to tap dots when there are milestones', () => {
+  assert.equal((renderRow('').match(/Tap a dot to explore/g) || []).length, 2)
+  const empty = renderRow('', { hasMilestones: false })
+  assert.doesNotMatch(empty, /Tap a dot/)
+  assert.equal((empty.match(/Select ALL to see milestones/g) || []).length, 2)
+})
 
 test('chart search uses the exact same milestone targets as portfolio search', () => {
   for (const query of ['Python', 'SQL', 'React', 'PostgreSQL & Supabase', 'Tell me about GALE']) {
@@ -86,7 +94,10 @@ test('unsupported examples and informational questions never highlight unrelated
     assert.equal((searching.match(/role="button"/g) || []).length, 0, query)
     assert.ok(!searching.includes('Select a gold milestone to visit'), query)
   }
-  assert.equal(getChartSearchPreview('Java').summary, '0 search results')
+  assert.equal(getChartSearchPreview('Java').summary, '1 listed skill')
+  assert.equal(getChartSearchPreview('zz-no-match').summary, '0 search results')
+  for (const query of ['Contact Vandan', 'Rutgers', 'résumé'])
+    assert.equal(getChartSearchPreview(query).summary, 'Portfolio information')
   assert.equal(getChartSearchPreview('').active, false)
 })
 

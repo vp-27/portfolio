@@ -10,10 +10,13 @@ const { default: PortfolioSearchPanel } = await import(
 const { processAIQuery } = await import(
   moduleUrl(new URL('../utils/aiAssistant.ts', import.meta.url))
 )
+const { searchPortfolio } = await import(
+  moduleUrl(new URL('../utils/portfolioSearch.ts', import.meta.url))
+)
 const render = (result = null, isLoading = false, query = 'Python', loadingPhase) =>
   renderToStaticMarkup(
     createElement(PortfolioSearchPanel, {
-      query,
+      matches: searchPortfolio(query),
       result,
       isLoading,
       loadingPhase,
