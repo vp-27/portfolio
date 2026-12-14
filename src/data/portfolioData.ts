@@ -142,6 +142,7 @@ export const portfolioProjects: Project[] = [
       'Reduced mean Qwen3 8B latency by 18% (6.99s to 5.73s) via KV-prefix caching, preserving validation accuracy',
     ],
     technologies: ['Python', 'MLX', 'Qwen3', 'LoRA', 'KV Caching'],
+    githubUrl: 'https://github.com/vp-27/llm-inference-evaluation',
     logoUrl: '/images/logoImages/mlexperimentClear.png',
   },
   {

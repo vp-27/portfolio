@@ -1,6 +1,7 @@
 import { useState, useEffect, useId } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { ExternalLink, Github, ChevronDown } from 'lucide-react'
+import { ExternalLink, ChevronDown } from 'lucide-react'
+import { GithubIcon } from './BrandIcons'
 import type { Project } from '../types'
 
 interface ProjectCardProps {
@@ -148,7 +149,7 @@ export default function ProjectCard({
                   aria-label={`View ${project.name} code on GitHub`}
                   className="action-secondary py-1.5 text-[11px] min-h-0 active:scale-95 transition-all shadow-sm"
                 >
-                  <Github className="w-3.5 h-3.5" />
+                  <GithubIcon className="w-4 h-4" />
                   Code
                 </a>
               )}
@@ -206,7 +207,7 @@ export default function ProjectCard({
                         rel="noopener noreferrer"
                         className="action-secondary flex-1 py-2.5 active:scale-95 transition-all"
                       >
-                        <Github className="w-4 h-4" />
+                        <GithubIcon className="w-5 h-5" />
                         View Code
                       </a>
                     )}
