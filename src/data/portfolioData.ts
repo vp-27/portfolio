@@ -148,7 +148,7 @@ export const portfolioProjects: Project[] = [
   {
     id: 'gale',
     name: 'GALE (Gamified Algorithmic Learning Engine)',
-    subtitle: 'Launched a dependency-free algorithm-practice platform in vanilla JavaScript with custom pub/sub state store and multi-model LLM grading pipeline.',
+    subtitle: 'Built an adaptive algorithm-practice platform for web and iOS, with a custom pub/sub state store, Elo-based difficulty across 20 patterns, and a multi-model LLM grading pipeline.',
     duration: 'Apr 2026 – Present',
     bullets: [
       'Launched dependency-free algorithm-practice platform in vanilla JavaScript with a custom pub/sub state store and Elo-based adaptive difficulty across 20 algorithm patterns',
@@ -156,6 +156,8 @@ export const portfolioProjects: Project[] = [
     ],
     technologies: ['Vanilla JavaScript', 'Gemini API', 'Pub/Sub State Store', 'Elo Engine', 'LLMs'],
     liveUrl: 'https://vtch-game.vercel.app/',
+    githubUrl: 'https://github.com/vp-27/gale-web',
+    githubLabel: 'Web source',
     logoUrl: '/images/logoImages/galeClear.png',
   },
   {
@@ -174,14 +176,15 @@ export const portfolioProjects: Project[] = [
   {
     id: '3',
     name: 'GrindSheet',
-    subtitle: 'Built a SwiftUI fitness tracker integrating HealthKit across 10+ metrics with Supabase authentication and cross-device sync.',
+    subtitle: 'Built a native SwiftUI workout tracker with HealthKit, Supabase authentication, and cross-device sync; the linked repository contains the original web/PWA implementation.',
     duration: 'Sep 2025 – Present',
     bullets: [
       'Built a SwiftUI fitness tracker integrating HealthKit across 10+ metrics with Supabase authentication and cross-device sync',
       'Implemented de-duplication using logs as the source of truth and Apple Watch workouts only when no matching logs existed',
     ],
     technologies: ['Swift', 'SwiftUI', 'HealthKit', 'Supabase', 'Apple Watch'],
-    githubUrl: 'https://github.com/vp-27/grindsheet',
+    githubUrl: 'https://github.com/vp-27/GrindSheet',
+    githubLabel: 'Web source',
     logoUrl: '/images/logoImages/grindsheetClear.png',
     isMobileApp: true,
   },

@@ -22,6 +22,9 @@ test('each project destination appears once in both collapsed and expanded cards
         `${project.name}: ${isExpanded ? 'expanded' : 'collapsed'} has duplicate or missing destinations`,
       )
       assert.ok(markup.includes(`aria-expanded="${isExpanded}"`))
+      if (project.githubLabel) {
+        assert.ok(markup.includes(project.githubLabel), `${project.name}: source label is missing`)
+      }
     }
   }
 })

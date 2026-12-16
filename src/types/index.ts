@@ -47,6 +47,7 @@ export interface Project {
   technologies?: string[]
   liveUrl?: string
   githubUrl?: string
+  githubLabel?: string
   imageUrl?: string
   logoUrl?: string
   isMobileApp?: boolean

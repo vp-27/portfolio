@@ -146,11 +146,11 @@ export default function ProjectCard({
                   href={project.githubUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  aria-label={`View ${project.name} code on GitHub`}
+                  aria-label={`View ${project.name} ${project.githubLabel ?? 'code'} on GitHub`}
                   className="action-secondary py-1.5 text-[11px] min-h-0 active:scale-95 transition-all shadow-sm"
                 >
                   <GithubIcon className="w-4 h-4" />
-                  Code
+                  {project.githubLabel ?? 'Code'}
                 </a>
               )}
               {project.liveUrl && (
@@ -208,7 +208,7 @@ export default function ProjectCard({
                         className="action-secondary flex-1 py-2.5 active:scale-95 transition-all"
                       >
                         <GithubIcon className="w-5 h-5" />
-                        View Code
+                        View {project.githubLabel ?? 'Code'}
                       </a>
                     )}
                     {project.liveUrl && (
